@@ -1,0 +1,2 @@
+- CutKu 1.0.0: editor video tanpa watermark, subtitle otomatis di perangkat, ekspor sampai 8K.
+- Nama, logo, dan identitas aplikasi baru; bisa dipasang berdampingan dengan aplikasi lain.

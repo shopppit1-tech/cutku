@@ -1,0 +1,133 @@
+#![windows_subsystem = "windows"]
+//! CutKu. Tanpa argumen: membuka editor. Dengan argumen: beberapa perintah baris perintah.
+use cutku::export::{Codec, Engine, Progress, Settings, recommended_kbps};
+use cutku::{media, store};
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::Ordering::Relaxed;
+
+const HELP: &str = "CutKu - editor video
+
+Pemakaian:
+  cutku [FILE...]                    buka editor, impor FILE bila ada
+  cutku info FILE                    tampilkan info media (JSON)
+  cutku encoder                      daftar encoder yang berfungsi di komputer ini
+  cutku ekspor PROYEK HASIL.mp4 [opsi]
+      --ukuran 720|1080|1440|2160     sisi pendek (bawaan 1080)
+      --fps 24|30|60                  (bawaan: fps proyek)
+      --hevc                          pakai HEVC, bukan H.264
+      --bitrate KBPS                  (bawaan: sesuai ukuran)
+      --mesin nvenc|amf|cpu           (bawaan: otomatis)
+  cutku hapus-kunci                  hapus semua API key dan login Google CutKu dari komputer ini
+  cutku --help | --version
+";
+
+fn cli(a: &[String]) -> anyhow::Result<()> {
+    let val = |k: &str| a.iter().position(|x| x == k).and_then(|i| a.get(i + 1)).cloned();
+    match a[0].as_str() {
+        "--help" | "-h" => print!("{HELP}"),
+        "--version" | "-V" => println!("cutku {}", env!("CARGO_PKG_VERSION")),
+        "info" => {
+            let f = a.get(1).ok_or_else(|| anyhow::anyhow!("Sebutkan nama file"))?;
+            println!("{}", serde_json::to_string_pretty(&media::probe(f.as_ref())?)?);
+        }
+        "encoder" => {
+            for c in [Codec::H264, Codec::Hevc] {
+                let v: Vec<_> = cutku::export::engines(c).into_iter().map(Engine::label).collect();
+                println!("{c:?}: {}", v.join(", "));
+            }
+        }
+        "hapus-kunci" => {
+            for p in cutku::llm::Provider::ALL {
+                cutku::secrets::delete(p.id())?;
+            }
+            cutku::akun::Account::new().forget()?;
+            println!("Semua API key dan login Google CutKu dihapus dari Windows Credential Manager");
+        }
+        "ekspor" => {
+            let (Some(p), Some(o)) = (a.get(1), a.get(2)) else { anyhow::bail!("Sebutkan file proyek dan file hasil") };
+            let p = store::load_file(p.as_ref())?;
+            let num = |k: &str, d: u32| val(k).map_or(Ok(d), |v| v.parse().map_err(|_| anyhow::anyhow!("Nilai {k} tidak valid: {v}")));
+            let short = num("--ukuran", 1080)?;
+            anyhow::ensure!(cutku::export::SIZES.iter().any(|s| s.0 == short), "Ukuran harus 480, 720, 1080, 1440, 2160, atau 4320");
+            let fps = num("--fps", p.fps)?;
+            anyhow::ensure!(cutku::model::FPS.contains(&fps), "FPS harus 24, 25, 30, 50, atau 60");
+            let codec = if a.iter().any(|x| x == "--hevc") { Codec::Hevc } else { Codec::H264 };
+            let engine = match val("--mesin").as_deref() {
+                None => None,
+                Some("nvenc") => Some(Engine::Nvenc),
+                Some("amf") => Some(Engine::Amf),
+                Some("cpu") => Some(Engine::Cpu),
+                Some(x) => anyhow::bail!("Mesin tidak dikenal: {x}"),
+            };
+            let s = Settings { path: std::path::absolute(o)?, short, fps, codec, video_kbps: num("--bitrate", recommended_kbps(short, fps, codec))?, audio_kbps: 256, engine };
+            let lib = media::Library::new(store::cache_dir())?;
+            let pr = Arc::new(Progress::default());
+            let q = pr.clone();
+            std::thread::spawn(move || {
+                let mut last = 0;
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                    let n = (q.fraction() * 100.0) as u32;
+                    if n >= last + 10 {
+                        last = n / 10 * 10;
+                        eprintln!("{last}% ({} frame)", q.done.load(Relaxed));
+                    }
+                }
+            });
+            let r = cutku::export::run(&p, &lib, &s, &pr)?;
+            println!("Selesai: {} ({}x{}, {} frame, {}, {:.1} detik)", r.path.display(), r.size.0, r.size.1, r.frames, r.engine.label(), r.seconds);
+            for n in r.notes {
+                eprintln!("{n}");
+            }
+        }
+        _ => unreachable!(),
+    }
+    Ok(())
+}
+
+/// Tampilkan galat yang menghentikan CutKu, beserta tempat lognya.
+fn stopped(text: &str) -> ExitCode {
+    let text = format!("{text}\n\nLog: {}\nLog ini hanya ada di komputer ini.", cutku::catatan::berkas(&store::data_dir()).display());
+    #[cfg(windows)]
+    rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("CutKu").set_description(&text).show();
+    eprintln!("Galat: {text}");
+    ExitCode::FAILURE
+}
+
+fn main() -> ExitCode {
+    cutku::catatan::pasang(&store::data_dir());
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let is_cli = a.first().is_some_and(|x| ["--help", "-h", "--version", "-V", "info", "encoder", "ekspor", "hapus-kunci"].contains(&x.as_str()));
+    if is_cli {
+        // Program jendela tidak punya konsol; tumpangi konsol pemanggil bila ada.
+        #[cfg(windows)]
+        unsafe {
+            let _ = windows::Win32::System::Console::AttachConsole(windows::Win32::System::Console::ATTACH_PARENT_PROCESS);
+        }
+        return match cli(&a) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("Galat: {e:#}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    if let Some(x) = a.iter().find(|x| x.starts_with('-')) {
+        eprintln!("Opsi tidak dikenal: {x}\n\n{HELP}");
+        return ExitCode::from(2);
+    }
+    let o = cutku::ui::Options { open: a.into_iter().map(PathBuf::from).collect(), ..Default::default() };
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cutku::ui::launch(o))) {
+        Ok(Ok(())) => ExitCode::SUCCESS,
+        Ok(Err(e)) => {
+            // Galat dari persiapan CutKu sendiri bisa menyebut nama file proyek; galat lainnya soal jendela dan kartu grafis.
+            let why = if matches!(e, eframe::Error::AppCreation(_)) { "persiapan gagal, rincian tidak dicatat".into() } else { e.to_string() };
+            cutku::catatan::catat(&format!("tidak bisa dibuka: {why}"));
+            stopped(&format!("CutKu tidak bisa dibuka.\n{e}\n\nCoba mulai ulang komputer dan perbarui driver kartu grafis."))
+        }
+        // Rinciannya sudah dicatat saat panik terjadi.
+        Err(_) => stopped("CutKu berhenti mendadak karena galat di dalam program.\n\nProyek disimpan otomatis. Buka CutKu lagi untuk melanjutkan."),
+    }
+}

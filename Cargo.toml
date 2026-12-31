@@ -1,0 +1,64 @@
+[package]
+name = "cutku"
+version = "1.0.0"
+edition = "2024"
+description = "CutKu - editor video (fork CutKu, GPL-3.0)"
+license = "GPL-3.0-only"
+default-run = "cutku"
+
+[lib]
+name = "cutku"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cutku"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["wgpu", "default_fonts", "system_fonts"] }
+egui-phosphor = { version = "0.15", features = ["fill"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif", "tiff"] }
+zune-jpeg = "0.5"
+cosmic-text = "0.19"
+cpal = "0.18"
+ureq = { version = "3", features = ["json"] }
+nnnoiseless = { version = "0.5", default-features = false }
+tract-onnx = "0.23"
+memmap2 = "0.9"
+rayon = "1"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+sha2 = "0.10"
+ring = "0.17"
+rustfft = "6"
+
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["accesskit"] }
+rfd = "0.18"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_Security", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Media_SpeechSynthesis", "Media_Core", "Storage_Streams", "Foundation", "Foundation_Collections"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["android-native-activity"] }
+jni = "0.22"
+libc = "0.2"
+winit = "0.30"
+
+[build-dependencies]
+winresource = "0.1"
+
+[target.'cfg(windows)'.dev-dependencies]
+egui_kittest = { version = "0.38.1", features = ["eframe", "wgpu", "snapshot"] }
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+[profile.release]
+opt-level = 3
+strip = true
+lto = "thin"

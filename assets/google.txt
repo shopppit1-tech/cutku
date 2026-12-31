@@ -1,0 +1,7 @@
+# Pengenal CutKu di Google Cloud, untuk login dengan akun Google. Cara membuatnya ada di README.md.
+# Jenis client Windows: "Desktop app". Jenis client HP: "TVs and Limited Input devices".
+# Selama kosong, tombol masuk menampilkan langkah penyiapannya.
+windows_id=
+windows_rahasia=
+hp_id=
+hp_rahasia=
