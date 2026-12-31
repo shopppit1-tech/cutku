@@ -56,7 +56,7 @@ pub struct Entry {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// "system", "dark", atau "light"
+    /// Id tema warna, mis. "oranye-merah" (lihat ui::theme::TEMA)
     pub theme: String,
     pub provider: String,
     pub models: BTreeMap<String, String>,
@@ -82,7 +82,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            theme: if crate::sistem::PONSEL { "light" } else { "dark" }.into(),
+            theme: "oranye-merah".into(),
             provider: if crate::sistem::PONSEL { "openrouter" } else { "claude_cli" }.into(),
             models: BTreeMap::new(),
             local_url: "http://localhost:11434/v1".into(),

@@ -1019,9 +1019,9 @@ impl App {
                 if ui.button(ic::GEAR).on_hover_text("Pengaturan").clicked() {
                     self.show_settings = true;
                 }
-                let dark = ui.ctx().theme() == egui::Theme::Dark;
-                if ui.button(if dark { ic::SUN } else { ic::MOON }).on_hover_text(if dark { "Tema terang" } else { "Tema gelap" }).clicked() {
-                    self.set_theme(ui.ctx(), if dark { "light" } else { "dark" });
+                if ui.button(ic::PALETTE).on_hover_text("Ganti tema").clicked() {
+                    let n = (theme::indeks(&self.settings.theme) + 1) % theme::TEMA.len();
+                    self.set_theme(ui.ctx(), theme::TEMA[n].id);
                 }
                 self.update_pill(ui);
                 self.job_status(ui);
@@ -1193,7 +1193,7 @@ impl eframe::App for App {
             return;
         }
         #[cfg(target_os = "android")]
-        self.bars(self.settings.theme != "light");
+        self.bars(theme::indeks(&self.settings.theme) != theme::TEMA.len() - 1);
         self.keys(&ctx);
         if self.full {
             egui::CentralPanel::default().frame(egui::Frame::new().fill(c.stage)).show(ui, |ui| self.preview_panel(ui));

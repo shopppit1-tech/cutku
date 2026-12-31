@@ -29,57 +29,51 @@ const fn c(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
-pub const DARK: Palette = Palette {
-    bg: c(0x0B0C0E),
-    panel: c(0x1A1B1E),
-    raised: c(0x292B2F),
-    hover: c(0x36393E),
-    line: c(0x2D2F34),
-    text: c(0xEDEEF0),
-    dim: c(0x9A9EA6),
-    accent: c(0x2CC6D4),
-    on_accent: c(0x03191C),
-    video: c(0x1D5E6A),
-    audio: c(0x2A4C8C),
-    title: c(0x99562F),
-    fx: c(0x69489C),
-    chosen: c(0xFFFFFF),
-    danger: c(0xFF6B6B),
-    ok: c(0x5CCB95),
-    stage: c(0x101113),
-};
-pub const LIGHT: Palette = Palette {
-    bg: c(0xDDE0E4),
-    panel: c(0xFBFBFC),
-    raised: c(0xECEEF1),
-    hover: c(0xDDE1E6),
-    line: c(0xD3D7DC),
-    text: c(0x1B1D20),
-    dim: c(0x5C626B),
-    accent: c(0x0A7480),
-    on_accent: c(0xFFFFFF),
-    video: c(0x9CD2DA),
-    audio: c(0xA9C0EC),
-    title: c(0xF0C4A3),
-    fx: c(0xCFBBEE),
-    chosen: c(0x073A40),
-    danger: c(0xC22F2F),
-    ok: c(0x1C7D50),
-    stage: c(0xEDEFF2),
-};
+/// Satu pilihan tema warna antarmuka.
+pub struct Tema {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub terang: bool,
+    pub palet: Palette,
+}
 
-pub fn pal(ctx: &egui::Context) -> Palette {
-    if ctx.theme() == Theme::Dark { DARK } else { LIGHT }
+const fn palet(bg: u32, panel: u32, raised: u32, hover: u32, line: u32, text: u32, dim: u32, accent: u32, on_accent: u32, video: u32, audio: u32, title: u32, fx: u32, chosen: u32, stage: u32) -> Palette {
+    Palette { bg: c(bg), panel: c(panel), raised: c(raised), hover: c(hover), line: c(line), text: c(text), dim: c(dim), accent: c(accent), on_accent: c(on_accent), video: c(video), audio: c(audio), title: c(title), fx: c(fx), chosen: c(chosen), danger: c(0xFF6B6B), ok: c(0x5CCB95), stage: c(stage) }
+}
+
+/// Pilihan tema CutKu; yang pertama bawaan.
+pub const TEMA: &[Tema] = &[
+    Tema { id: "oranye-merah", label: "Oranye Merah", terang: false, palet: palet(0x140B08, 0x211410, 0x332019, 0x452B20, 0x3D271C, 0xF5E9E2, 0xBFA79B, 0xFF6A2B, 0x2A1002, 0x7A3418, 0x2A4C8C, 0xB04A24, 0x69489C, 0xFFFFFF, 0x180D09) },
+    Tema { id: "unggu-merah-muda", label: "Unggu Merah Muda", terang: false, palet: palet(0x150A1E, 0x221133, 0x321A4A, 0x43235F, 0x3B2454, 0xF6EAF7, 0xC3A8CC, 0xFF5FA2, 0x2E0A1C, 0x5B2A86, 0x2A4C8C, 0xA83A72, 0x7A3FA0, 0xFFFFFF, 0x1A0E26) },
+    Tema { id: "biru-laut", label: "Biru Laut", terang: false, palet: palet(0x06131C, 0x0D2231, 0x16344A, 0x1F4562, 0x1C3A52, 0xE6F2F8, 0x9DBCCB, 0x22B8E6, 0x03222E, 0x14586E, 0x1D4E89, 0x2A7A9C, 0x3D5A9C, 0xFFFFFF, 0x081A26) },
+    Tema { id: "hijau-zamrud", label: "Hijau Zamrud", terang: false, palet: palet(0x07150F, 0x0F261B, 0x183A2A, 0x214D38, 0x1D4230, 0xE8F5EC, 0xA3C4AF, 0x2ED573, 0x04240F, 0x1C6B4A, 0x2A5C8C, 0x8C7A2A, 0x3F7A5C, 0xFFFFFF, 0x0A1D14) },
+    Tema { id: "hitam-emas", label: "Hitam Emas", terang: false, palet: palet(0x0A0906, 0x171510, 0x262219, 0x363021, 0x322B1C, 0xF5EEDC, 0xB8AB8A, 0xE6B93D, 0x2A1F02, 0x6B5518, 0x2A4C8C, 0x9C7A24, 0x69489C, 0xFFFFFF, 0x100E08) },
+    Tema { id: "putih-terang", label: "Putih Terang", terang: true, palet: Palette { bg: c(0xE8E6E3), panel: c(0xFFFFFF), raised: c(0xF2EFEA), hover: c(0xE6E0D8), line: c(0xDAD4CC), text: c(0x211A14), dim: c(0x6B6055), accent: c(0xE85A17), on_accent: c(0xFFFFFF), video: c(0xF5C4A8), audio: c(0xA9C0EC), title: c(0xF0C4A3), fx: c(0xCFBBEE), chosen: c(0x8A3403), danger: c(0xC22F2F), ok: c(0x1C7D50), stage: c(0xF5F2EE) } },
+];
+
+static AKTIF: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Indeks tema dari id tersimpan; id lama "dark"/"light"/"system" dipetakan ke tema terdekat.
+pub fn indeks(id: &str) -> usize {
+    match id {
+        "light" => TEMA.len() - 1,
+        "dark" | "system" => 0,
+        _ => TEMA.iter().position(|t| t.id == id).unwrap_or(0),
+    }
+}
+
+pub fn pal(_ctx: &egui::Context) -> Palette {
+    TEMA[AKTIF.load(std::sync::atomic::Ordering::Relaxed)].palet
 }
 
 pub fn apply(ctx: &egui::Context, name: &str) {
+    let i = indeks(name);
+    AKTIF.store(i, std::sync::atomic::Ordering::Relaxed);
+    let t = &TEMA[i];
     #[cfg(target_os = "android")]
-    crate::sistem::light_bars(name == "light");
-    ctx.set_theme(match name {
-        "light" => ThemePreference::Light,
-        "system" => ThemePreference::System,
-        _ => ThemePreference::Dark,
-    });
+    crate::sistem::light_bars(t.terang);
+    ctx.set_theme(if t.terang { ThemePreference::Light } else { ThemePreference::Dark });
+    gaya(ctx, if t.terang { Theme::Light } else { Theme::Dark }, t.palet);
 }
 
 pub fn setup(ctx: &egui::Context) {
@@ -104,7 +98,11 @@ pub fn setup(ctx: &egui::Context) {
     f.families.insert(FontFamily::Name("bold".into()), bold);
     ctx.set_fonts(f);
 
-    for (theme, p) in [(Theme::Dark, DARK), (Theme::Light, LIGHT)] {
+    gaya(ctx, Theme::Dark, TEMA[0].palet);
+    gaya(ctx, Theme::Light, TEMA[TEMA.len() - 1].palet);
+}
+
+fn gaya(ctx: &egui::Context, theme: Theme, p: Palette) {
         ctx.style_mut_of(theme, |s| {
             s.text_styles = [
                 (TextStyle::Small, FontId::proportional(11.5)),
@@ -146,7 +144,6 @@ pub fn setup(ctx: &egui::Context) {
             w.hovered.bg_stroke = Stroke::new(1.0, p.accent.gamma_multiply(0.6));
             w.active.bg_stroke = Stroke::new(1.5, p.accent);
         });
-    }
 }
 
 /// Dialog di tengah layar dengan jarak tepi yang lega.

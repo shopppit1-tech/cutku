@@ -219,7 +219,7 @@ impl App {
             ponsel::touch(ui);
             egui::Panel::bottom("beranda-menu").exact_size(60.0).show_separator_line(false).frame(egui::Frame::new().fill(c.panel)).show(ui, |ui| self.home_tabs(ui));
             #[cfg(target_os = "android")]
-            self.bars(shelf == Shelf::Here || self.settings.theme != "light");
+            self.bars(shelf == Shelf::Here || super::theme::indeks(&self.settings.theme) != super::theme::TEMA.len() - 1);
             if shelf == Shelf::Here {
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.front_phone(ui));
                 return;

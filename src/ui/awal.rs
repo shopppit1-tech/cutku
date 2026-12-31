@@ -703,12 +703,12 @@ impl App {
         if ui.button(format!("{} Pengaturan", ic::GEAR)).clicked() {
             self.show_settings = true;
         }
-        let dark = ui.ctx().theme() == egui::Theme::Dark;
-        let l = if dark { "Tema terang" } else { "Tema gelap" };
-        let r = ui.button(if dark { ic::SUN } else { ic::MOON });
+        let l = "Ganti tema";
+        let r = ui.button(ic::PALETTE);
         r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, l));
         if r.on_hover_text(l).clicked() {
-            self.set_theme(ui.ctx(), if dark { "light" } else { "dark" });
+            let n = (super::theme::indeks(&self.settings.theme) + 1) % super::theme::TEMA.len();
+            self.set_theme(ui.ctx(), super::theme::TEMA[n].id);
         }
         self.update_pill(ui);
         self.job_status(ui);

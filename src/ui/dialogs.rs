@@ -422,11 +422,13 @@ impl App {
             let tall = (ctx.content_rect().height() - 150.0).max(200.0);
             egui::ScrollArea::vertical().max_height(tall).show(ui, |ui| {
             super::theme::reveal(ui);
-            ui.horizontal(|ui| {
-                ui.label("Tema");
-                for (id, l) in [("dark", "Gelap"), ("light", "Terang"), ("system", if crate::sistem::PONSEL { "Ikuti HP" } else { "Ikuti Windows" })] {
-                    if ui.selectable_label(self.settings.theme == id, l).clicked() {
-                        self.set_theme(ctx, id);
+            ui.label(bold("Pilihan tema"));
+            ui.horizontal_wrapped(|ui| {
+                for (i, t) in super::theme::TEMA.iter().enumerate() {
+                    let on = super::theme::indeks(&self.settings.theme) == i;
+                    let teks = egui::RichText::new(format!("\u{25CF} {}", t.label)).color(t.palet.accent);
+                    if ui.selectable_label(on, teks).clicked() {
+                        self.set_theme(ctx, t.id);
                     }
                 }
             });
